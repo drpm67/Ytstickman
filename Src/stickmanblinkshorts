@@ -1,0 +1,181 @@
+import React from 'react';
+import {
+  AbsoluteFill,
+  Sequence,
+  useCurrentFrame,
+  useVideoConfig,
+  interpolate,
+  spring,
+} from 'remotion';
+
+const COLORS = {
+  bg: '#0F172A',
+  ink: '#F8FAFC',
+  cyan: '#38BDF8',
+  amber: '#F59E0B',
+  red: '#EF4444',
+};
+
+const Stickman: React.FC<{ pose: 'hold' | 'rub' | 'shock' | 'relax' }> = ({
+  pose,
+}) => {
+  const frame = useCurrentFrame();
+  const wobble = Math.sin(frame * 0.35) * (pose === 'rub' ? 12 : 2);
+
+  return (
+    <svg viewBox="0 0 400 600" style={{ width: 520, height: 780 }}>
+      {/* Head */}
+      <circle
+        cx="200"
+        cy="150"
+        r="52"
+        stroke={COLORS.ink}
+        strokeWidth="12"
+        fill="none"
+      />
+      {/* Eyes */}
+      <circle
+        cx="182"
+        cy="145"
+        r={pose === 'relax' && frame % 25 < 4 ? 2 : 7}
+        fill={pose === 'shock' ? COLORS.red : COLORS.cyan}
+      />
+      <circle
+        cx="218"
+        cy="145"
+        r={pose === 'relax' && frame % 25 < 4 ? 2 : 7}
+        fill={pose === 'shock' ? COLORS.red : COLORS.cyan}
+      />
+      {/* Torso */}
+      <line
+        x1="200"
+        y1="202"
+        x2="200"
+        y2="375"
+        stroke={COLORS.ink}
+        strokeWidth="12"
+        strokeLinecap="round"
+      />
+      {/* Arms */}
+      {pose === 'hold' ? (
+        <>
+          <path
+            d="M200 245 Q130 200 165 145"
+            stroke={COLORS.ink}
+            strokeWidth="11"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d="M200 245 Q270 200 235 145"
+            stroke={COLORS.ink}
+            strokeWidth="11"
+            fill="none"
+            strokeLinecap="round"
+          />
+        </>
+      ) : (
+        <>
+          <line
+            x1="200"
+            y1="245"
+            x2={130 + wobble}
+            y2={pose === 'rub' ? 160 : 320}
+            stroke={COLORS.ink}
+            strokeWidth="11"
+            strokeLinecap="round"
+          />
+          <line
+            x1="200"
+            y1="245"
+            x2={270 - wobble}
+            y2={pose === 'rub' ? 160 : 320}
+            stroke={COLORS.ink}
+            strokeWidth="11"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+      {/* Legs */}
+      <line
+        x1="200"
+        y1="375"
+        x2="145"
+        y2="510"
+        stroke={COLORS.ink}
+        strokeWidth="12"
+        strokeLinecap="round"
+      />
+      <line
+        x1="200"
+        y1="375"
+        x2="255"
+        y2="510"
+        stroke={COLORS.ink}
+        strokeWidth="12"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+};
+
+export const StickmanBlinkShort: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const zoom = interpolate(frame, [0, 120], [1, 1.08], {
+    extrapolateRight: 'clamp',
+  });
+
+  const timerPop = spring({ frame, fps, config: { damping: 12 } });
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: COLORS.bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontFamily: 'Inter, system-ui, sans-serif',
+      }}
+    >
+      {/* Top Safe-Zone Title / Timer */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 190,
+          color: frame > 600 ? COLORS.red : COLORS.cyan,
+          fontSize: 64,
+          fontWeight: 900,
+          letterSpacing: 3,
+          transform: `scale(${timerPop})`,
+        }}
+      >
+        {frame < 120 && "DON'T BLINK"}
+        {frame >= 120 && frame < 330 && '0:10 — BURN'}
+        {frame >= 330 && frame < 600 && '5 MIN — FOG'}
+        {frame >= 600 && frame < 900 && '1 HR — SWELL'}
+        {frame >= 900 && frame < 1170 && '24 HRS — ULCER'}
+        {frame >= 1170 && 'BLINK NOW'}
+      </div>
+
+      {/* Main Character Sequences */}
+      <div style={{ transform: `scale(${zoom})`, marginTop: 120 }}>
+        <Sequence from={0} durationInFrames={120}>
+          <Stickman pose="hold" />
+        </Sequence>
+        <Sequence from={120} durationInFrames={210}>
+          <Stickman pose="hold" />
+        </Sequence>
+        <Sequence from={330} durationInFrames={270}>
+          <Stickman pose="rub" />
+        </Sequence>
+        <Sequence from={600} durationInFrames={570}>
+          <Stickman pose="shock" />
+        </Sequence>
+        <Sequence from={1170} durationInFrames={180}>
+          <Stickman pose="relax" />
+        </Sequence>
+      </div>
+    </AbsoluteFill>
+  );
+};
